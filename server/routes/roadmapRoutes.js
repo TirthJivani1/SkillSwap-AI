@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
+  getRoadmapSkills,
   getMyRoadmaps,
   createRoadmap,
   toggleTopicCompletion,
@@ -8,6 +9,7 @@ const {
 } = require('../controllers/roadmapController');
 const { protect } = require('../middleware/authMiddleware');
 
+router.get('/skills', protect, getRoadmapSkills);
 router.get('/my', protect, getMyRoadmaps);
 router.post('/', protect, createRoadmap);
 router.put('/:id/topic', protect, toggleTopicCompletion);

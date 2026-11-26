@@ -1,13 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { getMyRoadmaps, createRoadmap, toggleTopicCompletion, deleteRoadmap } from '../services/roadmapService';
+import {
+  getMyRoadmaps,
+  getAvailableRoadmapSkills,
+  createRoadmap,
+  toggleTopicCompletion,
+  deleteRoadmap
+} from '../services/roadmapService';
 import { Map, CheckCircle2, Circle, Plus, Trash2, BookOpen, Clock, Sparkles, Trophy } from 'lucide-react';
 
 const Roadmap = () => {
   const [roadmaps, setRoadmaps] = useState([]);
+  const [availableSkills, setAvailableSkills] = useState([]);
   const [activeRoadmap, setActiveRoadmap] = useState(null);
-  const [newSkillTitle, setNewSkillTitle] = useState('');
+  const [selectedSkill, setSelectedSkill] = useState('');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -31,19 +38,29 @@ const Roadmap = () => {
     }
   };
 
+  const fetchAvailableSkills = async () => {
+    try {
+      const res = await getAvailableRoadmapSkills();
+      if (res.success) setAvailableSkills(res.data);
+    } catch (err) {
+      console.error('[Roadmap Skills Fetch Error]:', err);
+    }
+  };
+
   useEffect(() => {
     fetchRoadmaps();
+    fetchAvailableSkills();
   }, []);
 
   const handleCreateRoadmap = async (e) => {
     e.preventDefault();
-    if (!newSkillTitle.trim()) return;
+    if (!selectedSkill) return;
     setActionLoading(true);
 
     try {
-      const res = await createRoadmap(newSkillTitle.trim());
+      const res = await createRoadmap(selectedSkill);
       if (res.success) {
-        setNewSkillTitle('');
+        setSelectedSkill('');
         await fetchRoadmaps();
         setActiveRoadmap(res.data);
       }
@@ -104,17 +121,22 @@ const Roadmap = () => {
 
             {/* Enroll Bar */}
             <form onSubmit={handleCreateRoadmap} className="flex gap-2 max-w-md w-full">
-              <input
-                type="text"
+              <select
                 required
-                value={newSkillTitle}
-                onChange={(e) => setNewSkillTitle(e.target.value)}
-                placeholder="Skill title (e.g. Python, Machine Learning)..."
+                value={selectedSkill}
+                onChange={(e) => setSelectedSkill(e.target.value)}
                 className="flex-1 px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-2xl text-xs text-white focus:outline-none focus:border-emerald-500"
-              />
+              >
+                <option value="">Select a skill to learn...</option>
+                {availableSkills.map((skill) => (
+                  <option key={skill.name} value={skill.name}>
+                    {skill.name} — {skill.category}
+                  </option>
+                ))}
+              </select>
               <button
                 type="submit"
-                disabled={actionLoading}
+                disabled={actionLoading || !selectedSkill}
                 className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold text-xs rounded-2xl shadow-lg shadow-emerald-500/20 shrink-0 transition-all flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
@@ -247,7 +269,7 @@ const Roadmap = () => {
             <Map className="w-10 h-10 text-slate-600 mx-auto mb-3" />
             <h3 className="text-sm font-semibold text-white">No Skills Enrolled Yet</h3>
             <p className="text-xs text-slate-400 mt-1 mb-4">
-              Type any skill (e.g. Python, React, Machine Learning) in the top enrollment bar to generate your roadmap!
+              Choose a skill above to enroll in its tailored roadmap and track each topic.
             </p>
           </div>
         )}

@@ -5,6 +5,11 @@ export const getMyRoadmaps = async () => {
   return response.data;
 };
 
+export const getAvailableRoadmapSkills = async () => {
+  const response = await API.get('/roadmaps/skills');
+  return response.data;
+};
+
 export const createRoadmap = async (skillTitle) => {
   const response = await API.post('/roadmaps', { skillTitle });
   return response.data;

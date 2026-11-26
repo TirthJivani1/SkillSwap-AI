@@ -1,5 +1,15 @@
 const Roadmap = require('../models/Roadmap');
-const { generateRoadmapForSkill } = require('../services/roadmapService');
+const {
+  generateRoadmapForSkill,
+  getAvailableRoadmapSkills
+} = require('../services/roadmapService');
+
+// @desc    Get skills with curated learning roadmaps
+// @route   GET /api/roadmaps/skills
+// @access  Private
+const getRoadmapSkills = async (req, res) => {
+  res.json({ success: true, data: getAvailableRoadmapSkills() });
+};
 
 // @desc    Get user's personal learning roadmaps
 // @route   GET /api/roadmaps/my
@@ -25,16 +35,17 @@ const createRoadmap = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Skill title is required' });
     }
 
+    const newRoadmapData = generateRoadmapForSkill(skillTitle, userId);
+    const escapedSkillTitle = newRoadmapData.skillTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const existing = await Roadmap.findOne({
       user: userId,
-      skillTitle: { $regex: new RegExp(`^${skillTitle}$`, 'i') }
+      skillTitle: { $regex: new RegExp(`^${escapedSkillTitle}$`, 'i') }
     });
 
     if (existing) {
       return res.status(200).json({ success: true, data: existing, message: 'Roadmap already exists' });
     }
 
-    const newRoadmapData = generateRoadmapForSkill(skillTitle, userId);
     const roadmap = await Roadmap.create(newRoadmapData);
 
     res.status(201).json({ success: true, data: roadmap, message: 'Roadmap generated successfully' });
@@ -108,6 +119,7 @@ const deleteRoadmap = async (req, res) => {
 };
 
 module.exports = {
+  getRoadmapSkills,
   getMyRoadmaps,
   createRoadmap,
   toggleTopicCompletion,

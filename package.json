@@ -1,0 +1,10 @@
+{
+  "name": "skillswap-ai",
+  "private": true,
+  "scripts": {
+    "start": "concurrently \"npm start --prefix server\" \"npm run dev --prefix client -- --open\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

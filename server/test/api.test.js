@@ -3,7 +3,10 @@
  */
 const mongoose = require('mongoose');
 const { calculateUserMatch, generateRecommendations } = require('../services/aiMatchingService');
-const { generateRoadmapForSkill } = require('../services/roadmapService');
+const {
+  generateRoadmapForSkill,
+  getAvailableRoadmapSkills
+} = require('../services/roadmapService');
 
 async function runTests() {
   console.log('🧪 Starting SkillSwap AI Automated Verification Tests...');
@@ -65,6 +68,23 @@ async function runTests() {
   const customRoadmap = generateRoadmapForSkill('Quantum Computing', userA._id);
   assert(customRoadmap.skillTitle === 'Quantum Computing', 'Dynamic roadmap fallback generated for custom skill');
   assert(customRoadmap.levels.length === 6, 'Dynamic roadmap has 6 structured levels');
+
+  // TEST 5: Selectable skill-specific roadmaps
+  const availableRoadmapSkills = getAvailableRoadmapSkills();
+  const machineLearningRoadmap = generateRoadmapForSkill('Machine Learning', userA._id);
+  const nodeRoadmap = generateRoadmapForSkill('Node.js', userA._id);
+  const machineLearningTopics = machineLearningRoadmap.levels.flatMap(level => level.topics.map(topic => topic.name));
+  const nodeTopics = nodeRoadmap.levels.flatMap(level => level.topics.map(topic => topic.name));
+  const topicSignatures = availableRoadmapSkills.map(skill =>
+    generateRoadmapForSkill(skill.name, userA._id).levels
+      .flatMap(level => level.topics.map(topic => topic.name))
+      .join('|')
+  );
+  assert(availableRoadmapSkills.length === 20, 'All seeded skills are available for roadmap selection');
+  assert(machineLearningRoadmap.category === 'Data & AI', 'Curated roadmap retains its skill category');
+  assert(machineLearningTopics.length === 12 && nodeTopics.length === 12, 'Curated skills have complete, multi-level topic lists');
+  assert(machineLearningTopics.join('|') !== nodeTopics.join('|'), 'Different skills receive different subtopics');
+  assert(new Set(topicSignatures).size === availableRoadmapSkills.length, 'Every selectable skill has a unique topic list');
 
   console.log(`\n📊 Test Summary: ${passed}/${total} assertions passed successfully.`);
   if (passed === total) {
